@@ -103,8 +103,11 @@ impl Assistant {
                 self.absent = None;
                 self.end_offered = None;
                 self.end_cancelled = false;
-                let (since, label) = self.present.get_or_insert((now, app));
-                *label = app;
+                if self.present.is_some_and(|(_, previous)| previous != app) {
+                    self.present = None;
+                    self.offered_start = false;
+                }
+                let (since, _) = self.present.get_or_insert((now, app));
                 if !recording && !self.offered_start && now.duration_since(*since) >= START_DELAY {
                     self.offered_start = true;
                     return Some(Hint::Start(app));
@@ -137,22 +140,10 @@ impl Assistant {
     pub fn end_pending(&self) -> bool {
         self.end_offered.is_some() && !self.end_cancelled
     }
-    pub fn seconds_until_save(&self, now: Instant) -> u64 {
-        self.end_offered
-            .map(|at| {
-                SAVE_DELAY
-                    .as_secs()
-                    .saturating_sub(now.duration_since(at).as_secs())
-            })
-            .unwrap_or(0)
-    }
     pub fn restart_countdown(&mut self, now: Instant) {
         if self.end_pending() {
             self.end_offered = Some(now);
         }
-    }
-    pub fn present(&self) -> bool {
-        self.present.is_some()
     }
 }
 

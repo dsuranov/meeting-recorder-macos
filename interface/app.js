@@ -108,20 +108,6 @@ function draw() {
   }
 }
 new ResizeObserver(draw).observe($("scope"));
-function hint(s) {
-  $("suggestion").hidden = !s.hint;
-  const start = s.hint === "start";
-  $("suggest-title").textContent = start
-    ? s.call + " использует микрофон"
-    : "Встреча закончилась?";
-  $("suggest-detail").textContent = start
-    ? "Начать запись этой встречи?"
-    : s.settings.auto_finish
-      ? "Микрофон свободен. Сохранение через " + s.end_seconds + " сек."
-      : "Приложение звонка освободило микрофон.";
-  $("suggest-act").textContent = start ? "Записать" : "Сохранить";
-  $("dismiss").textContent = start ? "Пропустить" : "Продолжить";
-}
 function render(s) {
   const phase = s.phase,
     active = ["paused", "recording"].includes(phase),
@@ -161,7 +147,12 @@ function render(s) {
   $("notice").textContent = s.notice;
   $("notice").hidden = !s.notice;
   $("saved").hidden = !s.saved || phase !== "idle";
-  hint(s);
+  $("notification-help").hidden = !s.settings.reminders || (s.permission === "allowed" && !s.notification_error);
+  $("notification-status").textContent = s.notification_error ? "macOS не приняла уведомление. " + s.notification_error : ({
+    denied: "Уведомления выключены. Разрешите их для Meeting Recorder.",
+    quiet: "Чтобы видеть приглашения поверх звонка, включите баннеры Meeting Recorder.",
+    unknown: "Разрешите уведомления в системном запросе macOS.",
+  }[s.permission] || "");
   for (const key of ["reminders", "auto_finish", "desktop"])
     $(key).checked = s.settings[key];
   $("auto_finish").disabled = !s.settings.reminders;
@@ -306,10 +297,7 @@ async function loadLibrary() {
 listen("record", () => operate("start"));
 listen("pause", () => operate("pause"));
 listen("stop", () => operate("stop"));
-listen("dismiss", () => operate("dismiss"));
-listen("suggest-act", () =>
-  operate(latest.hint === "start" ? "start_call" : "stop"),
-);
+listen("notification-settings", () => invoke("notification_settings"));
 listen("saved", async () => {
   selectPage("library");
   await loadLibrary();

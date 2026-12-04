@@ -3,6 +3,7 @@ mod controller;
 mod engine;
 mod library;
 mod native;
+mod notifications;
 mod session;
 mod transcript;
 #[cfg(test)]
@@ -45,10 +46,8 @@ fn operate(control: State<Control>, action: String) -> Result<()> {
         &control,
         match action.as_str() {
             "start" => Action::Start,
-            "start_call" => Action::StartCall,
             "pause" => Action::Pause,
             "stop" => Action::Stop,
-            "dismiss" => Action::Dismiss,
             _ => return Err("Неизвестная команда".into()),
         },
     )
@@ -56,6 +55,17 @@ fn operate(control: State<Control>, action: String) -> Result<()> {
 #[tauri::command]
 fn preferences(control: State<Control>, settings: Settings) -> Result<()> {
     send(&control, Action::Settings(settings))
+}
+#[tauri::command]
+fn notification_settings() -> Result<()> {
+    let status=std::process::Command::new("/usr/bin/open")
+        .arg("x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=local.denis.meetingrecorder")
+        .status().map_err(|e|e.to_string())?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err("Не удалось открыть настройки уведомлений macOS".into())
+    }
 }
 #[tauri::command]
 fn login_item(app: AppHandle, enabled: Option<bool>) -> Result<bool> {
@@ -169,13 +179,15 @@ fn main() {
         );
         return;
     }
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let _notification_delegate = notifications::install(sender.clone());
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--background"]),
         ))
         .manage(ExitReady(AtomicBool::new(false)))
-        .setup(|app| {
+        .setup(move |app| {
             let menu = MenuBuilder::new(app)
                 .text("show", "Открыть Meeting Recorder")
                 .separator()
@@ -209,21 +221,19 @@ fn main() {
             {
                 w.hide()?;
             }
-            app.manage(controller::launch(app.handle().clone()));
+            app.manage(controller::launch(app.handle().clone(), sender, receiver));
             Ok(())
         })
         .on_window_event(|w, e| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = e {
                 api.prevent_close();
                 let _ = w.hide();
-                if w.label() == "hint" {
-                    let _ = send(&w.state::<Control>(), Action::Dismiss);
-                }
             }
         })
         .invoke_handler(tauri::generate_handler![
             snapshot,
             login_item,
+            notification_settings,
             operate,
             preferences,
             list_records,

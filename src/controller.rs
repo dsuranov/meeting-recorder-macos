@@ -1,6 +1,7 @@
 use crate::{
     assistant::{self, Assistant, Hint},
     library::Settings,
+    notifications::{self, Offer, Permission, Reminder},
     session::Session,
 };
 use objc2::runtime::Bool;
@@ -14,18 +15,17 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 #[derive(Clone, Default, Serialize)]
 pub struct View {
     phase: &'static str,
     seconds: u64,
-    end_seconds: u64,
     mic: String,
     levels: [f32; 2],
     notice: String,
-    hint: String,
-    call: String,
+    permission: Permission,
+    notification_error: Option<String>,
     pub settings: Settings,
     pub revision: u64,
     pub saved: Option<std::path::PathBuf>,
@@ -33,14 +33,14 @@ pub struct View {
     pub job: String,
     pub job_message: String,
 }
-#[derive(Clone, Copy)]
 pub enum Action {
     Start,
-    StartCall,
+    Respond { id: String, confirm: bool },
+    Posted { id: String, error: Option<String> },
+    Permission(Permission),
     Granted(bool),
     Pause,
     Stop,
-    Dismiss,
     Settings(Settings),
     Quit,
     Shutdown,
@@ -62,8 +62,7 @@ impl Control {
     }
 }
 
-pub fn launch(app: AppHandle) -> Control {
-    let (sender, receiver) = mpsc::channel();
+pub fn launch(app: AppHandle, sender: Sender<Action>, receiver: Receiver<Action>) -> Control {
     let (settings, notice) = Settings::load()
         .map(|s| (s, String::new()))
         .unwrap_or_else(|e| (Settings::default(), format!("Ошибка чтения настроек — {e}")));
@@ -80,6 +79,9 @@ pub fn launch(app: AppHandle) -> Control {
         model,
         ..View::default()
     }));
+    if settings.reminders {
+        notifications::request_permission(sender.clone());
+    }
     let tx = sender.clone();
     let snapshot = view.clone();
     let worker = thread::spawn(move || {
@@ -90,7 +92,8 @@ pub fn launch(app: AppHandle) -> Control {
             assistant: Assistant::default(),
             session: None,
             preparing: false,
-            linked: false,
+            linked: None,
+            reminder: None,
             last_tray: String::new(),
         }
         .run(receiver)
@@ -108,7 +111,8 @@ struct Worker {
     assistant: Assistant,
     session: Option<Session>,
     preparing: bool,
-    linked: bool,
+    linked: Option<&'static str>,
+    reminder: Option<Reminder>,
     last_tray: String,
 }
 impl Worker {
@@ -119,15 +123,18 @@ impl Worker {
     }
     fn run(mut self, receiver: Receiver<Action>) {
         let mut next_scan = Instant::now();
+        let mut next_permission_check = next_scan + Duration::from_secs(30);
         loop {
             let cmd = receiver.recv_timeout(Duration::from_millis(180));
             let done = objc2::rc::autoreleasepool(|_| {
                 match cmd {
                     Ok(Action::Shutdown) => {
+                        self.clear_hint();
                         self.finish();
                         return true;
                     }
                     Ok(Action::Quit) => {
+                        self.clear_hint();
                         if self.finish() {
                             self.ui(crate::allow_exit);
                             return true;
@@ -139,6 +146,12 @@ impl Worker {
                     _ => {}
                 }
                 let now = Instant::now();
+                if now >= next_permission_check {
+                    if self.view.lock().unwrap().settings.reminders {
+                        notifications::check_permission(self.sender.clone());
+                    }
+                    next_permission_check = now + Duration::from_secs(30);
+                }
                 if now >= next_scan {
                     self.scan(now);
                     next_scan = now + Duration::from_secs(2);
@@ -153,38 +166,70 @@ impl Worker {
     }
     fn action(&mut self, action: Action) {
         match action {
-            Action::Start | Action::StartCall if self.session.is_none() && !self.preparing => {
-                self.linked = matches!(action, Action::StartCall)
-                    && self.assistant.present()
-                    && self.view.lock().unwrap().settings.reminders;
-                self.clear_hint();
-                self.preparing = true;
-                {
-                    let mut v = self.view.lock().unwrap();
-                    v.phase = "preparing";
-                    v.notice.clear();
+            Action::Start => self.prepare(None),
+            Action::Respond { id, confirm } => {
+                let Some(r) = &self.reminder else {
+                    return;
+                };
+                if r.id != id {
+                    return;
                 }
-                unsafe {
-                    let media = AVMediaTypeAudio.unwrap();
-                    match AVCaptureDevice::authorizationStatusForMediaType(media) {
-                        AVAuthorizationStatus::Authorized => self.action(Action::Granted(true)),
-                        AVAuthorizationStatus::NotDetermined => {
-                            self.view.lock().unwrap().notice =
-                                "Разрешите доступ к микрофону в запросе macOS.".into();
-                            let tx = self.sender.clone();
-                            AVCaptureDevice::requestAccessForMediaType_completionHandler(
-                                media,
-                                &block2::RcBlock::new(move |granted: Bool| {
-                                    let _ = tx.send(Action::Granted(granted.as_bool()));
-                                }),
-                            );
-                        }
-                        _ => self.action(Action::Granted(false)),
+                let offer = r.offer;
+                let valid = r.matches(&id, &assistant::active_call());
+                self.clear_hint();
+                if !valid {
+                    return;
+                }
+                match (offer, confirm) {
+                    (Offer::Start(app), true) => self.prepare(Some(app)),
+                    (Offer::End, true) => {
+                        self.finish();
                     }
+                    (Offer::End, false) => self.assistant.keep_recording(),
+                    (Offer::Start(_), false) => {}
+                }
+            }
+            Action::Posted { id, error } => {
+                if let Some(r) = &mut self.reminder
+                    && r.id == id
+                {
+                    r.accepted_by_system = error.is_none();
+                    if r.offer == Offer::End {
+                        self.assistant.restart_countdown(Instant::now());
+                    }
+                    self.view.lock().unwrap().notification_error = error;
+                } else {
+                    notifications::withdraw(&id);
+                }
+            }
+            Action::Permission(permission) => {
+                let previous = {
+                    let mut v = self.view.lock().unwrap();
+                    std::mem::replace(&mut v.permission, permission)
+                };
+                if previous == permission {
+                    return;
+                }
+                if matches!(permission, Permission::Denied | Permission::Unknown) {
+                    self.clear_hint();
+                    self.assistant = Assistant::default();
+                    self.assistant
+                        .recording_started(self.session.is_some() && self.linked.is_some());
+                } else if self.has_end_reminder() {
+                    self.show_hint(Offer::End);
                 }
             }
             Action::Granted(yes) if self.preparing => {
                 self.preparing = false;
+                if let Some(app) = self.linked
+                    && !matches!(assistant::active_call(),Ok(Some(active)) if active==app)
+                {
+                    self.linked = None;
+                    let mut view = self.view.lock().unwrap();
+                    view.phase = "idle";
+                    view.notice.clear();
+                    return;
+                }
                 let result = if yes {
                     Session::start()
                 } else {
@@ -194,7 +239,7 @@ impl Worker {
                     Ok(s) => {
                         self.view.lock().unwrap().notice.clear();
                         self.session = Some(s);
-                        self.assistant.recording_started(self.linked);
+                        self.assistant.recording_started(self.linked.is_some());
                     }
                     Err(e) => {
                         let mut v = self.view.lock().unwrap();
@@ -214,12 +259,6 @@ impl Worker {
             Action::Stop => {
                 self.finish();
             }
-            Action::Dismiss => {
-                if self.assistant.end_pending() {
-                    self.assistant.keep_recording();
-                }
-                self.clear_hint();
-            }
             Action::Settings(settings) => {
                 let previous = self.view.lock().unwrap().settings;
                 if let Err(e) = settings.save() {
@@ -228,81 +267,112 @@ impl Worker {
                     return;
                 }
                 self.view.lock().unwrap().settings = settings;
-                if previous.auto_finish != settings.auto_finish {
-                    self.assistant.restart_countdown(Instant::now());
+                if previous.auto_finish != settings.auto_finish
+                    && settings.reminders
+                    && self.has_end_reminder()
+                {
+                    self.show_hint(Offer::End);
                 }
                 if previous.reminders != settings.reminders {
                     self.assistant = Assistant::default();
                     self.clear_hint();
+                    if settings.reminders {
+                        self.assistant
+                            .recording_started(self.session.is_some() && self.linked.is_some());
+                        notifications::request_permission(self.sender.clone());
+                    }
                 }
             }
             _ => {}
         }
     }
-    fn clear_hint(&self) {
-        let had = {
+    fn prepare(&mut self, linked: Option<&'static str>) {
+        if self.session.is_some() || self.preparing {
+            return;
+        }
+        self.linked = linked;
+        self.clear_hint();
+        self.preparing = true;
+        {
             let mut v = self.view.lock().unwrap();
-            let had = !v.hint.is_empty();
-            v.hint.clear();
-            v.call.clear();
-            had
-        };
-        if had {
-            self.ui(|app| {
-                if let Some(w) = app.get_webview_window("hint") {
-                    let _ = w.hide();
+            v.phase = "preparing";
+            v.notice.clear();
+        }
+        unsafe {
+            let media = AVMediaTypeAudio.unwrap();
+            match AVCaptureDevice::authorizationStatusForMediaType(media) {
+                AVAuthorizationStatus::Authorized => self.action(Action::Granted(true)),
+                AVAuthorizationStatus::NotDetermined => {
+                    self.view.lock().unwrap().notice =
+                        "Разрешите доступ к микрофону в запросе macOS.".into();
+                    let tx = self.sender.clone();
+                    AVCaptureDevice::requestAccessForMediaType_completionHandler(
+                        media,
+                        &block2::RcBlock::new(move |granted: Bool| {
+                            let _ = tx.send(Action::Granted(granted.as_bool()));
+                        }),
+                    );
                 }
-            });
+                _ => self.action(Action::Granted(false)),
+            }
         }
     }
+    fn clear_hint(&mut self) {
+        if let Some(r) = self.reminder.take() {
+            notifications::withdraw(&r.id);
+        }
+    }
+    fn has_end_reminder(&self) -> bool {
+        self.reminder
+            .as_ref()
+            .is_some_and(|r| r.offer == Offer::End)
+    }
+    fn show_hint(&mut self, offer: Offer) {
+        self.clear_hint();
+        let auto_finish = {
+            let mut v = self.view.lock().unwrap();
+            v.notification_error = None;
+            v.settings.auto_finish && v.permission == Permission::Allowed
+        };
+        self.reminder = Some(notifications::post(offer, auto_finish, self.sender.clone()));
+    }
     fn scan(&mut self, now: Instant) {
-        let settings = self.view.lock().unwrap().settings;
-        if !settings.reminders || self.preparing {
+        let (settings, permission) = {
+            let v = self.view.lock().unwrap();
+            (v.settings, v.permission)
+        };
+        if !settings.reminders
+            || self.preparing
+            || matches!(permission, Permission::Denied | Permission::Unknown)
+        {
             return;
         }
         let signal = assistant::active_call();
-        let hint =
-            self.assistant
-                .observe(now, signal, self.session.is_some(), settings.auto_finish);
-        match hint {
+        if self
+            .reminder
+            .as_ref()
+            .is_some_and(|r| !r.matches(&r.id, &signal))
+        {
+            self.clear_hint();
+        }
+        let can_auto_save = settings.auto_finish && permission == Permission::Allowed;
+        let warned = self
+            .reminder
+            .as_ref()
+            .is_some_and(|r| r.offer == Offer::End && r.accepted_by_system);
+        match self
+            .assistant
+            .observe(now, signal, self.session.is_some(), can_auto_save && warned)
+        {
+            Some(Hint::Start(app)) => self.show_hint(Offer::Start(app)),
+            Some(Hint::End) => self.show_hint(Offer::End),
             Some(Hint::Save) => {
                 self.finish();
             }
-            Some(h) => {
-                {
-                    let mut v = self.view.lock().unwrap();
-                    match h {
-                        Hint::Start(app) => {
-                            v.hint = "start".into();
-                            v.call = app.into();
-                        }
-                        Hint::End => v.hint = "end".into(),
-                        _ => unreachable!(),
-                    }
-                }
-                self.ui(|app| {
-                    let visible = app
-                        .get_webview_window("main")
-                        .is_some_and(|w| w.is_focused().unwrap_or(false));
-                    if !visible && let Some(w) = app.get_webview_window("hint") {
-                        let _ = w.show();
-                    }
-                });
-            }
-            None => {
-                let stale = {
-                    let v = self.view.lock().unwrap();
-                    (v.hint == "start" && !self.assistant.present())
-                        || (v.hint == "end" && !self.assistant.end_pending())
-                };
-                if stale {
-                    self.clear_hint();
-                }
-            }
+            None => {}
         }
     }
     fn refresh(&mut self, now: Instant) {
-        self.view.lock().unwrap().end_seconds = self.assistant.seconds_until_save(now);
         if let Some(s) = &self.session {
             let mut h = s.health.lock().unwrap();
             if let Some(e) = h.expired(now) {

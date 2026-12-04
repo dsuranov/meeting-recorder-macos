@@ -21,14 +21,6 @@
       </nav>
     </header>
     <main>
-      <div id="suggestion" class="suggestion" hidden>
-        <div>
-          <strong id="suggest-title"></strong>
-          <p id="suggest-detail"></p>
-        </div>
-        <button id="suggest-act" class="primary"></button
-        ><button id="dismiss"></button>
-      </div>
       <section id="studio">
         <div class="section-head">
           <h1>Запись встречи</h1>
@@ -122,18 +114,21 @@
             ><span
               ><strong>Напоминать о встречах</strong
               ><small
-                >Предлагать запись, когда приложение для звонков или браузер
-                использует микрофон.</small
+                >Показывать системное уведомление «Записать встречу?», когда приложение для звонков или браузер использует микрофон.</small
               ></span
             ><input id="reminders" type="checkbox" role="switch"
           /></label>
+          <div class="setting-row" id="notification-help" hidden>
+            <small id="notification-status"></small>
+            <button id="notification-settings">Настройки уведомлений macOS</button>
+          </div>
           <label
             ><span
               ><strong>Сохранять после звонка</strong
               ><small
                 >Если микрофон освободился на 45 секунд, появится напоминание.
                 Ещё через минуту запись сохранится, если не нажать
-                «Продолжить».</small
+                «Продолжить запись».</small
               ></span
             ><input id="auto_finish" type="checkbox" role="switch"
           /></label>

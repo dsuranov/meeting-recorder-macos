@@ -1,6 +1,6 @@
 {
   "productName": "Meeting Recorder",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "identifier": "local.denis.meetingrecorder",
   "build": {
     "frontendDist": "interface"
@@ -16,20 +16,6 @@
         "minWidth": 660,
         "minHeight": 530,
         "center": true
-      },
-      {
-        "label": "hint",
-        "url": "hint.html",
-        "title": "Meeting Recorder",
-        "width": 388,
-        "height": 174,
-        "resizable": false,
-        "visible": false,
-        "focus": false,
-        "alwaysOnTop": true,
-        "visibleOnAllWorkspaces": true,
-        "center": true,
-        "skipTaskbar": true
       }
     ],
     "security": {
@@ -42,8 +28,13 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app"],
-    "icon": ["icons/128x128.png", "icons/icon.icns"],
+    "targets": [
+      "app"
+    ],
+    "icon": [
+      "icons/128x128.png",
+      "icons/icon.icns"
+    ],
     "macOS": {
       "minimumSystemVersion": "14.2"
     }

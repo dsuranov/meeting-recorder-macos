@@ -49,8 +49,7 @@ header {
 .brand-mark,
 nav,
 .actions,
-.channel-title,
-.hint-actions {
+.channel-title {
   display: flex;
   align-items: center;
 }
@@ -176,7 +175,6 @@ small,
 label,
 .record,
 .record-actions,
-.suggestion,
 .console #state {
   display: flex;
   align-items: center;
@@ -184,8 +182,7 @@ label,
 .console-top,
 .setting-row,
 label,
-.record,
-.suggestion {
+.record {
   justify-content: space-between;
   gap: 12px;
 }
@@ -306,24 +303,11 @@ meter::-webkit-meter-optimum-value {
   font-size: 12px;
   text-align: right;
 }
-.notice,
-.suggestion {
+.notice {
   padding: 12px 15px;
   background: var(--active);
   border-radius: 9px;
   margin: 10px 0;
-}
-.suggestion {
-  flex-wrap: wrap;
-}
-.suggestion > div {
-  flex: 1;
-  min-width: 215px;
-}
-.suggestion p,
-.hint p {
-  color: var(--muted);
-  font-size: 13px;
 }
 .notice.error {
   color: var(--accent);
@@ -405,18 +389,6 @@ pre {
   font: 14px/1.65 inherit;
   max-height: 340px;
   overflow: auto;
-}
-.hint {
-  padding: 17px 20px;
-}
-.hint strong {
-  font-size: 18px;
-}
-.hint p {
-  margin: 4px 0 13px;
-}
-.hint-actions {
-  gap: 8px;
 }
 [hidden] {
   display: none !important;

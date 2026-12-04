@@ -1,6 +1,6 @@
 [package]
 name = "meeting-recorder"
-version = "3.0.0"
+version = "3.0.1"
 edition = "2024"
 
 [dependencies]
@@ -11,6 +11,7 @@ whisper-rs = { version = "0.16", features = ["metal"] }
 tempfile = "3"
 objc2 = "0.6.5"
 tauri-plugin-autostart = "2"
+objc2-user-notifications = { version = "0.3.2", features = ["block2"] }
 objc2-foundation = "0.3.2"
 objc2-core-audio = "0.3.2"
 objc2-core-audio-types = "0.3.2"
