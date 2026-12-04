@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meeting Recorder</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <i class="brand-mark" aria-hidden="true"
+          ><b></b><b></b><b></b><b></b><b></b></i
+        >Meeting Recorder
+      </div>
+      <nav aria-label="Разделы">
+        <button data-page="studio" aria-current="page">Студия</button
+        ><button data-page="library">Записи</button
+        ><button data-page="settings">Настройки</button>
+      </nav>
+    </header>
+    <main>
+      <div id="suggestion" class="suggestion" hidden>
+        <div>
+          <strong id="suggest-title"></strong>
+          <p id="suggest-detail"></p>
+        </div>
+        <button id="suggest-act" class="primary"></button
+        ><button id="dismiss"></button>
+      </div>
+      <section id="studio">
+        <div class="section-head">
+          <h1>Запись встречи</h1>
+          <span class="format">M4A · Стерео</span>
+        </div>
+        <div class="console">
+          <div class="console-top">
+            <span id="state" role="status"><i></i><b>Готов к записи</b></span
+            ><span class="local">На этом Mac</span>
+          </div>
+          <div id="clock" role="timer">00:00:00</div>
+          <canvas
+            id="scope"
+            height="75"
+            aria-label="История уровней микрофона и звука Mac"
+          ></canvas>
+          <div class="channels">
+            <div>
+              <span class="channel-title"><i class="chip mic"></i>Микрофон</span
+              ><meter
+                id="mic-level"
+                min="0"
+                max="1"
+                value="0"
+                aria-label="Уровень микрофона"
+              ></meter>
+            </div>
+            <div>
+              <span class="channel-title"
+                ><i class="chip system"></i>Звук Mac</span
+              ><meter
+                id="mac-level"
+                min="0"
+                max="1"
+                value="0"
+                aria-label="Уровень звука Mac"
+              ></meter>
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="record" class="primary">
+            <i class="rec-dot"></i>Начать запись</button
+          ><button id="pause" hidden>Пауза</button
+          ><button id="stop" class="primary" hidden>Сохранить запись</button
+          ><span id="source" class="footnote"
+            >Микрофон и звук собеседников</span
+          >
+        </div>
+
+        <div class="notice" id="notice" role="status" hidden></div>
+        <button id="saved" class="link" hidden>
+          Открыть сохранённую встречу →
+        </button>
+      </section>
+      <section id="library" hidden>
+        <div class="section-head">
+          <h1>Записи</h1>
+          <button id="reload">Обновить</button>
+        </div>
+        <div id="job" role="status" class="notice" hidden></div>
+        <div id="rows"></div>
+        <div id="player" hidden>
+          <div class="section-head">
+            <h2 id="playing"></h2>
+            <button id="close-player" aria-label="Закрыть проигрыватель">
+              Закрыть
+            </button>
+          </div>
+          <audio controls preload="metadata"></audio>
+        </div>
+        <article id="text-panel" hidden>
+          <div class="section-head">
+            <h2>Расшифровка</h2>
+            <button id="close-text">Закрыть</button>
+          </div>
+          <pre id="text"></pre>
+        </article>
+      </section>
+      <section id="settings" hidden>
+        <div class="section-head"><h1>Настройки</h1></div>
+        <div class="group">
+          <label
+            ><span
+              ><strong>Открывать при входе в macOS</strong
+              ><small id="login-detail"
+                >Рекордер будет готов напомнить о первом звонке.</small
+              ></span
+            ><input id="login" type="checkbox" role="switch" /></label
+          ><label
+            ><span
+              ><strong>Напоминать о встречах</strong
+              ><small
+                >Предлагать запись, когда приложение для звонков или браузер
+                использует микрофон.</small
+              ></span
+            ><input id="reminders" type="checkbox" role="switch"
+          /></label>
+          <label
+            ><span
+              ><strong>Сохранять после звонка</strong
+              ><small
+                >Если микрофон освободился на 45 секунд, появится напоминание.
+                Ещё через минуту запись сохранится, если не нажать
+                «Продолжить».</small
+              ></span
+            ><input id="auto_finish" type="checkbox" role="switch"
+          /></label>
+        </div>
+        <div class="group">
+          <label
+            ><span
+              ><strong>Показывать записи с рабочего стола</strong
+              ><small
+                >Добавить файлы Meeting-…m4a предыдущей версии в
+                библиотеку.</small
+              ></span
+            ><input id="desktop" type="checkbox" role="switch"
+          /></label>
+          <div class="setting-row">
+            <span
+              ><strong>Локальная расшифровка</strong><small id="model"></small
+            ></span>
+          </div>
+        </div>
+      </section>
+      <p id="error" class="notice error" role="alert" hidden></p>
+    </main>
+  </body>
+</html>

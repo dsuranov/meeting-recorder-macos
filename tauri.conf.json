@@ -1,0 +1,51 @@
+{
+  "productName": "Meeting Recorder",
+  "version": "3.0.0",
+  "identifier": "local.denis.meetingrecorder",
+  "build": {
+    "frontendDist": "interface"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Meeting Recorder",
+        "width": 860,
+        "height": 640,
+        "minWidth": 660,
+        "minHeight": 530,
+        "center": true
+      },
+      {
+        "label": "hint",
+        "url": "hint.html",
+        "title": "Meeting Recorder",
+        "width": 388,
+        "height": 174,
+        "resizable": false,
+        "visible": false,
+        "focus": false,
+        "alwaysOnTop": true,
+        "visibleOnAllWorkspaces": true,
+        "center": true,
+        "skipTaskbar": true
+      }
+    ],
+    "security": {
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      },
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' asset: http://asset.localhost; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "icon": ["icons/128x128.png", "icons/icon.icns"],
+    "macOS": {
+      "minimumSystemVersion": "14.2"
+    }
+  }
+}

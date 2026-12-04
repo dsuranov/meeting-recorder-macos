@@ -1,0 +1,438 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: light dark;
+  --paper: #f8f7f3;
+  --ink: #252924;
+  --muted: #626960;
+  --line: #d5d9d0;
+  --tile: #fffefa;
+  --accent: #ae382d;
+  --active: #ebece5;
+  --console: #1e2826;
+  --mint: #94e4c4;
+  --gold: #e4b976;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #191c1b;
+    --ink: #e7e9e3;
+    --muted: #afb6ad;
+    --line: #424944;
+    --tile: #252925;
+    --accent: #f6a397;
+    --active: #343b36;
+    --console: #101b18;
+  }
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    14px/1.45 Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+}
+header {
+  height: 65px;
+  padding: 0 clamp(20px, 4vw, 48px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+}
+.brand,
+.brand-mark,
+nav,
+.actions,
+.channel-title,
+.hint-actions {
+  display: flex;
+  align-items: center;
+}
+.brand {
+  gap: 10px;
+  font-weight: 720;
+  letter-spacing: -0.4px;
+  font-size: 16px;
+}
+.brand-mark {
+  height: 30px;
+  width: 30px;
+  justify-content: center;
+  gap: 2px;
+  background: #25342e;
+  border-radius: 9px;
+}
+.brand-mark b {
+  width: 2px;
+  height: 7px;
+  background: #a5e8ca;
+  border-radius: 2px;
+}
+.brand-mark b:nth-child(2) {
+  height: 13px;
+}
+.brand-mark b:nth-child(3) {
+  height: 19px;
+}
+.brand-mark b:nth-child(4) {
+  height: 11px;
+}
+nav {
+  gap: 2px;
+}
+button {
+  font: inherit;
+  font-weight: 550;
+  color: var(--ink);
+  cursor: pointer;
+  line-height: 1.2;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--tile);
+  padding: 8px 13px;
+}
+button:hover {
+  background: var(--active);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:focus-visible,
+input:focus-visible,
+audio:focus-visible {
+  outline: 3px solid #649a87;
+  outline-offset: 3px;
+}
+nav button,
+.link {
+  background: none;
+  border-color: transparent;
+}
+nav button {
+  color: var(--muted);
+  padding: 8px 12px;
+}
+nav button[aria-current="page"] {
+  color: var(--ink);
+  background: var(--active);
+}
+main {
+  max-width: 1000px;
+  margin: auto;
+  padding: 28px clamp(22px, 5vw, 56px) 25px;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 17px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(29px, 4.2vw, 40px);
+  font-weight: 620;
+  letter-spacing: -1.7px;
+  line-height: 1.1;
+}
+h2 {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.4px;
+}
+.format,
+.footnote,
+small,
+.meta {
+  color: var(--muted);
+}
+.format {
+  font:
+    12px ui-monospace,
+    Menlo,
+    monospace;
+}
+.console {
+  border-radius: 17px;
+  padding: 22px 26px 19px;
+  background: var(--console);
+  color: #eaf3e9;
+  overflow: hidden;
+}
+.console-top,
+.channels > div,
+.setting-row,
+label,
+.record,
+.record-actions,
+.suggestion,
+.console #state {
+  display: flex;
+  align-items: center;
+}
+.console-top,
+.setting-row,
+label,
+.record,
+.suggestion {
+  justify-content: space-between;
+  gap: 12px;
+}
+#state {
+  gap: 8px;
+}
+#state i,
+.rec-dot,
+.chip {
+  display: inline-block;
+  border-radius: 50%;
+  height: 8px;
+  width: 8px;
+  background: #9aa8a0;
+}
+#state b {
+  font-weight: 540;
+}
+#state[data-phase="recording"] i {
+  background: #ff826e;
+  box-shadow: 0 0 0 4px #f3817020;
+}
+#state[data-phase="paused"] i {
+  background: var(--gold);
+}
+.local {
+  color: #acb9b0;
+  font-size: 12px;
+}
+#clock {
+  font:
+    480 clamp(48px, 8.5vw, 82px)/1.22 "IBM Plex Mono",
+    ui-monospace,
+    Menlo,
+    monospace;
+  letter-spacing: -0.065em;
+  font-variant-numeric: tabular-nums;
+  margin: 10px 0 6px;
+}
+#clock span {
+  color: #7b8b80;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 72px;
+  margin: 2px 0 16px;
+}
+.channels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid #425049;
+  padding-top: 14px;
+  gap: 25px;
+}
+.channels > div {
+  justify-content: space-between;
+  gap: 10px;
+}
+.channel-title {
+  gap: 7px;
+  color: #d4dfd6;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.chip {
+  width: 6px;
+  height: 6px;
+}
+.mic {
+  background: var(--mint);
+}
+.system {
+  background: var(--gold);
+}
+meter {
+  width: 43%;
+  height: 7px;
+  appearance: none;
+}
+meter::-webkit-meter-bar {
+  background: #3a463e;
+  border: 0;
+  border-radius: 4px;
+  height: 5px;
+}
+meter::-webkit-meter-optimum-value {
+  background: var(--mint);
+  border-radius: 4px;
+}
+#mac-level::-webkit-meter-optimum-value {
+  background: var(--gold);
+}
+.actions {
+  gap: 9px;
+  margin: 17px 0;
+}
+.actions button,
+.primary {
+  padding: 10px 17px;
+}
+.primary {
+  background: #a8362c;
+  border-color: #a8362c;
+  color: white;
+}
+.primary:hover {
+  background: #8c2c24;
+}
+.rec-dot {
+  background: currentColor;
+  margin-right: 8px;
+  width: 9px;
+  height: 9px;
+}
+.footnote {
+  margin-left: auto;
+  font-size: 12px;
+  text-align: right;
+}
+.notice,
+.suggestion {
+  padding: 12px 15px;
+  background: var(--active);
+  border-radius: 9px;
+  margin: 10px 0;
+}
+.suggestion {
+  flex-wrap: wrap;
+}
+.suggestion > div {
+  flex: 1;
+  min-width: 215px;
+}
+.suggestion p,
+.hint p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.notice.error {
+  color: var(--accent);
+}
+.link {
+  color: var(--accent);
+  padding-left: 0;
+}
+.group,
+#player,
+#text-panel {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--tile);
+  margin: 14px 0;
+}
+.setting-row,
+label {
+  padding: 15px 19px;
+}
+.group > * + * {
+  border-top: 1px solid var(--line);
+}
+label > span,
+.setting-row > span {
+  display: grid;
+  gap: 2px;
+}
+small,
+.meta {
+  font-size: 12px;
+}
+.group input {
+  width: 20px;
+  height: 20px;
+  accent-color: #447563;
+  flex-shrink: 0;
+}
+.group label {
+  cursor: pointer;
+}
+.record {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.record > div:first-child {
+  min-width: 0;
+}
+.record strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.record-actions {
+  gap: 5px;
+  flex-shrink: 0;
+}
+.record-actions button {
+  font-size: 12px;
+  padding: 7px 9px;
+}
+.meta {
+  margin-top: 3px;
+}
+.empty {
+  padding: 30px 0;
+  color: var(--muted);
+}
+#player,
+#text-panel {
+  padding: 16px;
+}
+audio {
+  width: 100%;
+  display: block;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 14px/1.65 inherit;
+  max-height: 340px;
+  overflow: auto;
+}
+.hint {
+  padding: 17px 20px;
+}
+.hint strong {
+  font-size: 18px;
+}
+.hint p {
+  margin: 4px 0 13px;
+}
+.hint-actions {
+  gap: 8px;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 680px) {
+  header {
+    padding: 0 18px;
+  }
+  .console {
+    padding: 17px 19px;
+  }
+  .record {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .record-actions {
+    margin-top: 3px;
+  }
+}
